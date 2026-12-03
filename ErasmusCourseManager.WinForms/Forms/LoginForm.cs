@@ -51,7 +51,7 @@ public class LoginForm : Form
         }, 0, 1);
         brand.Controls.Add(new Label
         {
-            Text = "Your courses. Your Erasmus journey.",
+            Text = " University of Bielsko-Biała",
             Dock = DockStyle.Fill
         }, 0, 2);
 
