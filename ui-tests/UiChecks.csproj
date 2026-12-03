@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Ecm.UiChecks</RootNamespace>
+    <StartupObject>Ecm.UiChecks.Program</StartupObject>
+    <AppSource Condition="'$(AppSource)' == ''">$(MSBuildThisFileDirectory)../ErasmusCourseManager.WinForms</AppSource>
+  </PropertyGroup>
+  <!-- Run the real current form/manager code. Only storage configuration and startup
+       are replaced in this separate test executable; production files are untouched. -->
+  <ItemGroup>
+    <Compile Include="$(AppSource)/Forms/**/*.cs" />
+    <Compile Include="$(AppSource)/Models/**/*.cs" />
+    <Compile Include="$(AppSource)/Services/**/*.cs" />
+    <Compile Include="$(AppSource)/Repositories/**/*.cs" />
+    <Compile Include="$(AppSource)/Styling/**/*.cs" />
+    <Compile Include="$(AppSource)/Interfaces/**/*.cs" />
+  </ItemGroup>
+  <Target Name="CheckApplicationSource" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(AppSource)/Forms/DashboardForm.cs')" Text="Application source not found. Put ui-tests beside ErasmusCourseManager.WinForms." />
+  </Target>
+</Project>

@@ -303,6 +303,39 @@ try
     File.WriteAllText(futurePath, "{\"SchemaVersion\":999}");
     Reject<InvalidDataException>(() => new FileRepository(futurePath).Load(), "Future schema versions are rejected without overwrite");
 
+    // Regression checks for the exact failure seen in the Windows UI report.
+    var standardOk = new Ecm.UiChecks.DialogButton((IntPtr)101, 1, "OK");
+    var alternateOk = new Ecm.UiChecks.DialogButton((IntPtr)102, 2, "Tamam");
+    var yes = new Ecm.UiChecks.DialogButton((IntPtr)106, 6, "Evet");
+    var no = new Ecm.UiChecks.DialogButton((IntPtr)107, 7, "Hayır");
+    var cancel = new Ecm.UiChecks.DialogButton((IntPtr)108, 2, "Cancel");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { standardOk }, 1) == standardOk,
+        "Dialog driver resolves a standard OK control ID");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { alternateOk }, 1) == alternateOk,
+        "Dialog driver resolves an OK-only window with alternate control ID");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { new Ecm.UiChecks.DialogButton((IntPtr)900, 99, "Localized") }, 1)?.Id == 99,
+        "Single-button OK resolution does not depend on the display language");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { yes, no }, 6) == yes,
+        "Yes confirmations still require the explicit Yes control");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { yes, no }, 7) == no,
+        "No confirmations still require the explicit No control");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { yes, no }, 1) is null,
+        "An ambiguous Yes/No dialog is never treated as an OK-only dialog");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { no }, 6) is null,
+        "Missing Yes is not silently mapped to No");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { yes }, 7) is null,
+        "Missing No is not silently mapped to Yes");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(Array.Empty<Ecm.UiChecks.DialogButton>(), 1) is null,
+        "A dialog without visible buttons remains a driver failure");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { standardOk, cancel }, 1) == standardOk,
+        "An exact OK control wins over a multiple-button fallback");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { alternateOk, no }, 1) is null,
+        "A missing OK ID with multiple choices remains an error");
+
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { yes }, 1) is null,
+        "A single Yes control is never accepted as an OK-only response");
+    Check(Ecm.UiChecks.DialogButtonSelector.Resolve(new[] { no }, 1) is null,
+        "A single No control is never accepted as an OK-only response");
     Console.WriteLine($"\n{passed} checks passed. Temporary data only.");
 }
 finally

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../ui-tests/DialogButtonSelector.cs" Link="TestDriver/DialogButtonSelector.cs" />
     <Compile Include="../ErasmusCourseManager.WinForms/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../ErasmusCourseManager.WinForms/Services/*.cs" Link="Services/%(Filename)%(Extension)" />
     <Compile Include="../ErasmusCourseManager.WinForms/Repositories/*.cs" Link="Repositories/%(Filename)%(Extension)" />
