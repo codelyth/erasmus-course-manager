@@ -8,6 +8,11 @@ public class AppDataStore
     private readonly FileRepository _repository;
     private AppData _data;
 
+    public IReadOnlyList<Faculty> Faculties => _data.Faculties.AsReadOnly();
+    public IReadOnlyList<Department> Departments => _data.Departments.AsReadOnly();
+    public IReadOnlyList<AcademicianDepartment> AcademicianDepartments => _data.AcademicianDepartments.AsReadOnly();
+    public IReadOnlyList<CourseDepartment> CourseDepartments => _data.CourseDepartments.AsReadOnly();
+
     public IReadOnlyList<User> Users => _data.Users.AsReadOnly();
 
     public IReadOnlyList<Course> Courses => _data.Courses.AsReadOnly();
@@ -25,6 +30,11 @@ public class AppDataStore
     {
         var candidate = new AppData
         {
+            SchemaVersion = AppData.CurrentSchemaVersion,
+            Faculties = new List<Faculty>(_data.Faculties),
+            Departments = new List<Department>(_data.Departments),
+            AcademicianDepartments = new List<AcademicianDepartment>(_data.AcademicianDepartments),
+            CourseDepartments = new List<CourseDepartment>(_data.CourseDepartments),
             Users = new List<User>(_data.Users),
             Courses = new List<Course>(_data.Courses),
             Registrations = new List<Registration>(_data.Registrations)

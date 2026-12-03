@@ -1,0 +1,101 @@
+Academic Structure Update Verification
+
+Windows-targeted build: 0 warnings, 0 errors.
+SDK: .NET 10.0.404 with Windows Desktop targeting pack.
+Environment: Linux cross-build; Windows forms not rendered or clicked.
+
+PASS: Initial setup is required on a clean installation
+PASS: Initial setup closes after the first administrator
+PASS: Initial setup cannot create a second administrator
+PASS: Anonymous course listing is blocked
+PASS: Email uniqueness is case insensitive
+PASS: Student numbers are unique
+PASS: Invalid email addresses are rejected
+PASS: Course codes are unique
+PASS: Students cannot be assigned as academicians
+PASS: Academician assignment is saved
+PASS: Academician assignment can be cleared
+PASS: Enrollment saves before its event and consumes capacity
+PASS: Duplicate enrollment is rejected
+PASS: A full course rejects another student
+PASS: Rejected registrations do not publish success events
+PASS: Capacity cannot fall below current enrollment
+PASS: A course with registrations cannot be deleted
+PASS: A student with registrations cannot be deleted
+PASS: An assigned academician cannot be deactivated
+PASS: Inactive students cannot enroll
+PASS: Academicians only see assigned courses
+PASS: Academicians can view their course roster
+PASS: Another academician's roster is blocked
+PASS: Academicians cannot list all registrations
+PASS: Direct access to another academician's course is blocked
+PASS: Academicians cannot cancel student registrations
+PASS: Academicians cannot list all user accounts
+PASS: Student registration summaries are scoped to the current student
+PASS: The catalogue shows the current student's enrollment status
+PASS: Students cannot read another student's registrations
+PASS: Students cannot enroll another student
+PASS: Students cannot cancel another student's registration
+PASS: Students cannot list a course's other students
+PASS: Students cannot create courses
+PASS: Students cannot create administrators
+PASS: Cancellation persists before the event and restores capacity
+PASS: Students can enroll themselves
+PASS: Logout removes registration access
+PASS: Incorrect passwords are rejected
+PASS: Failed login does not leave an authenticated session
+PASS: Old password fails after a reset
+PASS: New password works after a reset
+PASS: The last active administrator cannot be deleted
+PASS: The last active administrator cannot be deactivated
+PASS: An empty course can be deleted
+PASS: Administrators can view all registrations
+PASS: All three lists survive a disk round trip
+PASS: Polymorphic student data and reset hash reload correctly
+PASS: Disk save failure is reported
+PASS: Save failure leaves memory and success events unchanged
+PASS: Corrupt data is rejected instead of silently overwritten
+PASS: Failed load preserves the corrupt source file
+PASS: Faculty codes are case-insensitively unique
+PASS: Faculty name uniqueness normalizes whitespace
+PASS: Department codes are unique within a faculty
+PASS: Department names normalize whitespace
+PASS: Different faculties can contain same-named departments
+PASS: Departments cannot reference a missing faculty
+PASS: Faculties containing departments cannot be deleted
+PASS: Affiliated departments cannot be deleted
+PASS: An academician needs at least one affiliation
+PASS: Primary academic affiliation must belong to the selected set
+PASS: Academic affiliations cannot reference a missing department
+PASS: Duplicate affiliation input is deduplicated
+PASS: Cross-faculty affiliation has exactly one selected primary
+PASS: Editing replaces affiliations and changes the primary atomically
+PASS: Password reset preserves all affiliations
+PASS: Deleting an academician removes only their affiliation links
+PASS: New courses require an owning/offered department
+PASS: Owning department must be one of the course offerings
+PASS: An academician can teach outside their affiliated faculty
+PASS: Shared-course summaries supply department/faculty filter IDs
+PASS: Joint offerings share one capacity across departments
+PASS: Joint offerings do not duplicate course registrations
+PASS: Renaming academic units updates course display through IDs
+PASS: Department rename updates academician labels without rewriting profiles
+PASS: A department can move between faculties without changing its ID
+PASS: Unreferenced academic units can be deleted
+PASS: Students can read structure options for catalogue filtering
+PASS: Students cannot add faculties
+PASS: Students cannot edit departments
+PASS: Students cannot enumerate private academic profile affiliations
+PASS: Structure and both relationship sets survive save/load
+PASS: Migration preserves unknown faculty provenance in an import group
+PASS: Legacy department text is normalized and shared across academicians
+PASS: Migration does not invent a department for existing courses
+PASS: Migration preserves existing students and their course registrations
+PASS: First migration save preserves the exact original data backup
+PASS: Saved migration has the new schema version
+PASS: Moving an imported department preserves existing academic links
+PASS: Repeated loading does not duplicate migrated departments
+PASS: Legacy courses can be explicitly classified after migration
+PASS: Future schema versions are rejected without overwrite
+
+93 checks passed. Temporary data only.

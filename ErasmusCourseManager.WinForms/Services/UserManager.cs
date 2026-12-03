@@ -8,15 +8,18 @@ public class UserManager
     private readonly AppDataStore _store;
     private readonly PasswordHasher _passwordHasher;
     private readonly UserSession _session;
+    private readonly AcademicStructureManager _structure;
 
     public UserManager(
         AppDataStore store,
         PasswordHasher passwordHasher,
-        UserSession session)
+        UserSession session,
+        AcademicStructureManager structure)
     {
         _store = store;
         _passwordHasher = passwordHasher;
         _session = session;
+        _structure = structure;
     }
 
     public bool NeedsInitialSetup =>
@@ -83,18 +86,14 @@ public class UserManager
             homeUniversity));
     }
 
-    public void AddAcademician(
-        string fullName,
-        string email,
-        string password,
-        string department)
+    public void AddAcademician(string fullName, string email, string password,
+        IEnumerable<int> departmentIds, int primaryDepartmentId)
     {
-        AddUser(id => new Academician(
-            id,
-            fullName,
-            email,
-            _passwordHasher.Hash(password),
-            department));
+        _session.RequireAdministrator();
+        var ids = _structure.ValidateSelection(departmentIds, primaryDepartmentId);
+        AddUser(id => new Academician(id, fullName, email, _passwordHasher.Hash(password)),
+            (data, user) => data.AcademicianDepartments.AddRange(ids.Select(id =>
+                new AcademicianDepartment(user.Id, id, id == primaryDepartmentId))));
     }
 
     public void AddAdministrator(
@@ -109,7 +108,7 @@ public class UserManager
             _passwordHasher.Hash(password)));
     }
 
-    public void UpdateUser(User updatedUser)
+    public void UpdateUser(User updatedUser, IEnumerable<int>? departmentIds = null, int? primaryDepartmentId = null)
     {
         _session.RequireAdministrator();
 
@@ -131,6 +130,18 @@ public class UserManager
 
         ValidateUser(updatedUser);
 
+        List<int>? affiliations = null;
+        if (updatedUser is Academician && departmentIds is not null)
+        {
+            if (!primaryDepartmentId.HasValue)
+                throw new InvalidOperationException("Select a primary department.");
+            affiliations = _structure.ValidateSelection(departmentIds, primaryDepartmentId.Value);
+        }
+        else if (departmentIds is not null || primaryDepartmentId.HasValue)
+        {
+            throw new InvalidOperationException("Department affiliations apply only to academicians.");
+        }
+
         if (existing.IsActive && !updatedUser.IsActive)
         {
             EnsureAnotherActiveAdministrator(existing);
@@ -143,6 +154,12 @@ public class UserManager
                 user => user.Id == updatedUser.Id);
 
             data.Users[index] = updatedUser;
+            if (affiliations is not null)
+            {
+                data.AcademicianDepartments.RemoveAll(a => a.AcademicianId == updatedUser.Id);
+                data.AcademicianDepartments.AddRange(affiliations.Select(id =>
+                    new AcademicianDepartment(updatedUser.Id, id, id == primaryDepartmentId)));
+            }
         });
     }
 
@@ -170,7 +187,6 @@ public class UserManager
                 academician.FullName,
                 academician.Email,
                 newHash,
-                academician.Department,
                 academician.IsActive),
 
             Administrator administrator => new Administrator(
@@ -211,17 +227,20 @@ public class UserManager
         }
 
         _store.Update(data =>
-            data.Users.RemoveAll(existing => existing.Id == userId));
+        {
+            data.Users.RemoveAll(existing => existing.Id == userId);
+            data.AcademicianDepartments.RemoveAll(a => a.AcademicianId == userId);
+        });
     }
 
-    private void AddUser(Func<int, User> createUser)
+    private void AddUser(Func<int, User> createUser, Action<AppData, User>? extraChange = null)
     {
         _session.RequireAdministrator();
 
-        PersistNewUser(createUser);
+        PersistNewUser(createUser, extraChange);
     }
 
-    private void PersistNewUser(Func<int, User> createUser)
+    private void PersistNewUser(Func<int, User> createUser, Action<AppData, User>? extraChange = null)
     {
         int nextId = _store.Users
             .Select(user => user.Id)
@@ -232,7 +251,11 @@ public class UserManager
 
         ValidateUser(user);
 
-        _store.Update(data => data.Users.Add(user));
+        _store.Update(data =>
+        {
+            data.Users.Add(user);
+            extraChange?.Invoke(data, user);
+        });
     }
 
     private void ValidateUser(User user)

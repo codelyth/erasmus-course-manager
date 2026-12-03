@@ -76,4 +76,31 @@ public static class FormLayout
         grid.BorderStyle = BorderStyle.None;
         grid.AutoGenerateColumns = false;
     }
+    public static TableLayoutPanel CreateListLayout()
+    {
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill, Padding = new Padding(24),
+            ColumnCount = 1, RowCount = 4
+        };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        return root;
+    }
+
+    public static void AddColumn(DataGridView grid, string property, string title,
+        float weight = 100, string? format = null)
+    {
+        var column = new DataGridViewTextBoxColumn
+        {
+            Name = property, DataPropertyName = property,
+            HeaderText = title, FillWeight = weight
+        };
+        if (format is not null)
+            column.DefaultCellStyle.Format = format;
+        grid.Columns.Add(column);
+    }
 }

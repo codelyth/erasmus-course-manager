@@ -1,0 +1,63 @@
+classDiagram
+    class User {
+        <<abstract>>
+        +int Id
+        +string FullName
+        +string Email
+        +string PasswordHash
+        +bool IsActive
+    }
+    class Student {
+        +string StudentNumber
+        +string HomeUniversity
+    }
+    class Academician
+    class Administrator
+    class Course {
+        +int Id
+        +string Code
+        +string Name
+        +int Capacity
+        +int Ects
+        +Nullable~int~ AcademicianId
+        +Nullable~int~ DepartmentId
+    }
+    class Registration {
+        +int Id
+        +int StudentId
+        +int CourseId
+        +DateTime RegisteredAt
+    }
+    User <|-- Student
+    User <|-- Academician
+    User <|-- Administrator
+    Academician "0..1" <-- "0..*" Course : taught by
+    Student "1" <-- "0..*" Registration : student
+    Course "1" <-- "0..*" Registration : course
+
+    class Faculty {
+        +int Id
+        +string Code
+        +string Name
+    }
+    class Department {
+        +int Id
+        +int FacultyId
+        +string Code
+        +string Name
+    }
+    class AcademicianDepartment {
+        +int AcademicianId
+        +int DepartmentId
+        +bool IsPrimary
+    }
+    class CourseDepartment {
+        +int CourseId
+        +int DepartmentId
+    }
+    Faculty "1" <-- "0..*" Department : belongs to
+    Academician "1" <-- "1..*" AcademicianDepartment : affiliations
+    Department "1" <-- "0..*" AcademicianDepartment : department
+    Department "0..1" <-- "0..*" Course : owning department
+    Course "1" <-- "0..*" CourseDepartment : offerings
+    Department "1" <-- "0..*" CourseDepartment : offered to

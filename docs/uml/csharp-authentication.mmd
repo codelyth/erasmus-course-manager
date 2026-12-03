@@ -1,0 +1,17 @@
+flowchart TD
+    Start["Launch Application"] --> Setup{"Administrator Exists?"}
+    Setup -->|No| Create["Create First Administrator"]
+    Create -->|Saved| Login["Email and Password Login"]
+    Setup -->|Yes| Login
+    Login --> Validate{"Password Valid and Account Active?"}
+    Validate -->|No| Error["Show Login Error"]
+    Error --> Login
+    Validate -->|Yes| Session["Open UserSession"]
+    Session --> Role{"User Role"}
+    Role --> Admin["Admin Management Actions"]
+    Role --> Academic["Assigned Courses and Student Rosters"]
+    Role --> Student["Catalogue and Personal Registrations"]
+    Admin --> Logout["Sign Out"]
+    Academic --> Logout
+    Student --> Logout
+    Logout --> Login

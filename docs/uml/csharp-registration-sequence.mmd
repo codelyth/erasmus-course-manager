@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant UI as Student or Admin Form
+    participant RM as RegistrationManager
+    participant US as UserSession
+    participant DS as AppDataStore
+    participant FR as FileRepository
+    UI->>RM: RegisterStudent(studentId, courseId)
+    RM->>US: RequireStudentOrAdministrator(studentId)
+    alt Unauthorized
+        US-->>UI: UnauthorizedAccessException
+    else Authorized
+        RM->>DS: Read student, course and registrations
+        alt Invalid, duplicate or full
+            RM-->>UI: InvalidOperationException
+        else Valid
+            RM->>DS: Update candidate snapshot
+            DS->>FR: Save(candidate)
+            alt Save fails
+                FR-->>UI: Exception, no success event
+                Note over DS: Current memory is unchanged
+            else Save succeeds
+                FR-->>DS: Saved
+                Note over DS: Replace current snapshot
+                DS-->>RM: Committed
+                RM-->>UI: RegistrationCreated event
+                Note over UI: Refresh lists and show success
+            end
+        end
+    end

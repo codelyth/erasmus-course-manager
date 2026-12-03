@@ -15,18 +15,20 @@ public class UserEditorForm : Form
     private readonly TextBox _confirmPassword = new();
     private readonly TextBox _studentNumber = new();
     private readonly TextBox _university = new();
-    private readonly TextBox _department = new();
+    private readonly DepartmentPicker _department;
     private readonly CheckBox _active = new() { Text = "Account active", Checked = true };
     private readonly Panel _studentNumberField;
     private readonly Panel _universityField;
-    private readonly Panel _departmentField;
 
-    public UserEditorForm(UserManager users, User? existing = null)
+
+    public UserEditorForm(AppServices services, User? existing = null)
     {
-        _users = users;
+        services.Session.RequireAdministrator();
+        _users = services.Users;
+        _department = new DepartmentPicker(services);
         _existing = existing;
         AppTheme.Apply(this);
-        Text = existing is null ? "Create user" : "Edit user";
+        Text = existing is null ? "Create User" : "Edit User";
         ClientSize = new Size(550, 680);
         MinimumSize = new Size(500, 520);
 
@@ -34,18 +36,20 @@ public class UserEditorForm : Form
         _role.DropDownStyle = ComboBoxStyle.DropDownList;
         _role.Items.AddRange(["Student", "Academician", "Administrator"]);
         FormLayout.AddField(fields, "Role", _role);
-        FormLayout.AddField(fields, "Full name", _name);
-        FormLayout.AddField(fields, "Email address", _email);
+        FormLayout.AddField(fields, "Full Name", _name);
+        FormLayout.AddField(fields, "Email Address", _email);
         var passwordField = FormLayout.AddField(fields, "Password", _password);
-        var confirmField = FormLayout.AddField(fields, "Confirm password", _confirmPassword);
+        var confirmField = FormLayout.AddField(fields, "Confirm Password", _confirmPassword);
         _password.UseSystemPasswordChar = true;
         _confirmPassword.UseSystemPasswordChar = true;
         passwordField.Visible = existing is null;
         confirmField.Visible = existing is null;
-        _studentNumberField = FormLayout.AddField(fields, "Student number", _studentNumber);
-        _universityField = FormLayout.AddField(fields, "Home university", _university);
-        _departmentField = FormLayout.AddField(fields, "Department", _department);
-        var activeField = FormLayout.AddField(fields, "Account status", _active);
+        _studentNumberField = FormLayout.AddField(fields, "Student Number", _studentNumber);
+        _universityField = FormLayout.AddField(fields, "Home University", _university);
+        fields.Controls.Add(_department);
+        fields.SizeChanged += (_, _) => _department.Width = Math.Max(200,
+            fields.ClientSize.Width - fields.Padding.Horizontal - 24);
+        var activeField = FormLayout.AddField(fields, "Account Status", _active);
         activeField.Visible = existing is not null;
 
         var actions = new FlowLayoutPanel
@@ -75,7 +79,11 @@ public class UserEditorForm : Form
                 _university.Text = student.HomeUniversity;
             }
             if (existing is Academician academician)
-                _department.Text = academician.Department;
+            {
+                var links = services.Structure.GetAcademicianAffiliations(academician.Id);
+                _department.SetSelection(links.Select(a => a.DepartmentId),
+                    links.FirstOrDefault(a => a.IsPrimary)?.DepartmentId);
+            }
         }
 
         _role.SelectedIndexChanged += (_, _) => UpdateRoleFields();
@@ -93,7 +101,7 @@ public class UserEditorForm : Form
     {
         _studentNumberField.Visible = _role.SelectedIndex == 0;
         _universityField.Visible = _role.SelectedIndex == 0;
-        _departmentField.Visible = _role.SelectedIndex == 1;
+        _department.Visible = _role.SelectedIndex == 1;
     }
 
     private void SaveUser(object? sender, EventArgs e)
@@ -113,7 +121,8 @@ public class UserEditorForm : Form
                         break;
                     case 1:
                         _users.AddAcademician(_name.Text, _email.Text,
-                            _password.Text, _department.Text);
+                            _password.Text, _department.SelectedIds,
+                            _department.PrimaryId ?? throw new InvalidOperationException("Select a primary department."));
                         break;
                     case 2:
                         _users.AddAdministrator(_name.Text, _email.Text, _password.Text);
@@ -131,12 +140,14 @@ public class UserEditorForm : Form
                         _university.Text, _active.Checked),
                     Academician => new Academician(_existing.Id, _name.Text,
                         _email.Text, _existing.PasswordHash,
-                        _department.Text, _active.Checked),
+                        _active.Checked),
                     Administrator => new Administrator(_existing.Id, _name.Text,
                         _email.Text, _existing.PasswordHash, _active.Checked),
                     _ => throw new InvalidOperationException("Unsupported user type.")
                 };
-                _users.UpdateUser(updated);
+                _users.UpdateUser(updated,
+                    updated is Academician ? _department.SelectedIds : null,
+                    updated is Academician ? _department.PrimaryId : null);
             }
             DialogResult = DialogResult.OK;
             Close();

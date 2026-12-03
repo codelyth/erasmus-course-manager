@@ -1,0 +1,12 @@
+flowchart TD
+    Start["Program and AppServices"] --> UI["Setup, Login and Role-Based Forms"]
+    Start --> Session["UserSession"]
+    UI --> Auth["AuthService and PasswordHasher"]
+    UI --> Managers["UserManager, CourseManager, RegistrationManager and AcademicStructureManager"]
+    Auth --> Session
+    Managers --> Session
+    Auth --> Store["AppDataStore"]
+    Managers --> Store
+    Store --> Repo["FileRepository"]
+    Repo --> Data["application-data.txt"]
+    UI --> Theme["AppTheme and FormLayout"]

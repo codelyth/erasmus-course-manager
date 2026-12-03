@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ErasmusCourseManager.WinForms/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
+    <Compile Include="../ErasmusCourseManager.WinForms/Services/*.cs" Link="Services/%(Filename)%(Extension)" />
+    <Compile Include="../ErasmusCourseManager.WinForms/Repositories/*.cs" Link="Repositories/%(Filename)%(Extension)" />
+    <Compile Include="../ErasmusCourseManager.WinForms/Configuration/*.cs" Link="Configuration/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

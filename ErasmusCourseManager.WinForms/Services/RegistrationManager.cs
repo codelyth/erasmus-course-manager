@@ -124,6 +124,51 @@ public class RegistrationManager
             new RegistrationEventArgs(registration));
     }
 
+    public List<RegistrationSummary> GetRegistrationSummaries(int? courseId = null)
+    {
+        User user = _session.RequireUser();
+        IEnumerable<Registration> registrations;
+
+        if (user is Administrator)
+        {
+            registrations = _store.Registrations;
+        }
+        else if (user is Student)
+        {
+            registrations = GetStudentRegistrations(user.Id);
+        }
+        else if (user is Academician && courseId.HasValue)
+        {
+            registrations = GetCourseRegistrations(courseId.Value);
+        }
+        else
+        {
+            throw new UnauthorizedAccessException(
+                "Select one of your assigned courses to view its students.");
+        }
+
+        if (courseId.HasValue)
+        {
+            GetRequiredCourse(courseId.Value);
+            registrations = registrations.Where(
+                registration => registration.CourseId == courseId.Value);
+        }
+
+        // The joins supply display fields without exposing User objects or hashes.
+        return (from registration in registrations
+                join student in _store.Users.OfType<Student>()
+                    on registration.StudentId equals student.Id
+                join course in _store.Courses
+                    on registration.CourseId equals course.Id
+                orderby registration.RegisteredAt descending
+                select new RegistrationSummary(
+                    registration.Id, student.Id, course.Id, student.FullName,
+                    student.StudentNumber, student.Email, student.HomeUniversity,
+                    course.Code, course.Name, course.Ects,
+                    registration.RegisteredAt.ToLocalTime()))
+                .ToList();
+    }
+
     private Course GetRequiredCourse(int courseId)
     {
         return _store.Courses.FirstOrDefault(

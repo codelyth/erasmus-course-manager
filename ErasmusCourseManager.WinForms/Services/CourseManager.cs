@@ -6,11 +6,13 @@ public class CourseManager
 {
     private readonly AppDataStore _store;
     private readonly UserSession _session;
+    private readonly AcademicStructureManager _structure;
 
-    public CourseManager(AppDataStore store, UserSession session)
+    public CourseManager(AppDataStore store, UserSession session, AcademicStructureManager structure)
     {
         _store = store;
         _session = session;
+        _structure = structure;
     }
 
     public List<Course> SearchCourses(string searchText = "")
@@ -55,9 +57,12 @@ public class CourseManager
         string name,
         int capacity,
         int ects,
-        int? academicianId = null)
+        int? academicianId,
+        IEnumerable<int> departmentIds, int owningDepartmentId)
     {
         _session.RequireAdministrator();
+
+        var ids = _structure.ValidateSelection(departmentIds, owningDepartmentId);
 
         int nextId = _store.Courses
             .Select(course => course.Id)
@@ -65,14 +70,18 @@ public class CourseManager
             .Max() + 1;
 
         var course = new Course(
-            nextId, code, name, capacity, ects, academicianId);
+            nextId, code, name, capacity, ects, academicianId, owningDepartmentId);
 
         ValidateCourse(course);
 
-        _store.Update(data => data.Courses.Add(course));
+        _store.Update(data =>
+        {
+            data.Courses.Add(course);
+            data.CourseDepartments.AddRange(ids.Select(id => new CourseDepartment(course.Id, id)));
+        });
     }
 
-    public void UpdateCourse(Course updatedCourse)
+    public void UpdateCourse(Course updatedCourse, IEnumerable<int>? departmentIds = null)
     {
         _session.RequireAdministrator();
 
@@ -81,6 +90,12 @@ public class CourseManager
         GetRequiredCourse(updatedCourse.Id);
 
         ValidateCourse(updatedCourse);
+        var ids = departmentIds is not null
+            ? _structure.ValidateSelection(departmentIds, updatedCourse.DepartmentId
+                ?? throw new InvalidOperationException("Select an owning department."))
+            : _store.CourseDepartments.Where(c => c.CourseId == updatedCourse.Id).Select(c => c.DepartmentId).ToList();
+        if (departmentIds is null && updatedCourse.DepartmentId != GetRequiredCourse(updatedCourse.Id).DepartmentId)
+            throw new InvalidOperationException("Supply the offered departments when changing the owning department.");
 
         int registrationCount = _store.Registrations
             .Count(registration =>
@@ -99,6 +114,8 @@ public class CourseManager
                 course => course.Id == updatedCourse.Id);
 
             data.Courses[index] = updatedCourse;
+            data.CourseDepartments.RemoveAll(c => c.CourseId == updatedCourse.Id);
+            data.CourseDepartments.AddRange(ids.Select(id => new CourseDepartment(updatedCourse.Id, id)));
         });
     }
 
@@ -114,7 +131,7 @@ public class CourseManager
             course.Name,
             course.Capacity,
             course.Ects,
-            academicianId);
+            academicianId, course.DepartmentId);
 
         UpdateCourse(updatedCourse);
     }
@@ -135,7 +152,56 @@ public class CourseManager
         }
 
         _store.Update(data =>
-            data.Courses.RemoveAll(course => course.Id == courseId));
+        {
+            data.Courses.RemoveAll(course => course.Id == courseId);
+            data.CourseDepartments.RemoveAll(link => link.CourseId == courseId);
+        });
+    }
+
+    public Course GetCourseById(int courseId)
+    {
+        User user = _session.RequireUser();
+        if (user is Academician)
+            _session.RequireCourseAccess(courseId);
+
+        return GetRequiredCourse(courseId);
+    }
+
+    public List<CourseSummary> SearchCourseSummaries(string searchText = "")
+    {
+        User currentUser = _session.RequireUser();
+        return SearchCourses(searchText).Select(course =>
+        {
+            int enrolled = _store.Registrations.Count(
+                registration => registration.CourseId == course.Id);
+            string academician = _store.Users
+                .OfType<Academician>()
+                .FirstOrDefault(user => user.Id == course.AcademicianId)
+                ?.FullName ?? "Not Assigned";
+
+            return new CourseSummary(course.Id, course.Code, course.Name,
+                course.Ects, course.Capacity, enrolled,
+                course.Capacity - enrolled, academician,
+                currentUser is Student && _store.Registrations.Any(registration =>
+                    registration.CourseId == course.Id && registration.StudentId == currentUser.Id),
+                GetDepartmentLabels(course.Id),
+                _store.CourseDepartments.Where(link => link.CourseId == course.Id).Select(link => link.DepartmentId).ToList(),
+                (from link in _store.CourseDepartments
+                 join department in _store.Departments on link.DepartmentId equals department.Id
+                 where link.CourseId == course.Id
+                 select department.FacultyId).Distinct().ToList());
+        }).ToList();
+    }
+
+    private string GetDepartmentLabels(int courseId)
+    {
+        string labels = string.Join("; ", from link in _store.CourseDepartments
+            join department in _store.Departments on link.DepartmentId equals department.Id
+            join faculty in _store.Faculties on department.FacultyId equals faculty.Id
+            where link.CourseId == courseId
+            orderby faculty.Name, department.Name
+            select $"{faculty.Name} / {department.Name}");
+        return string.IsNullOrEmpty(labels) ? "Not Classified" : labels;
     }
 
     private Course GetRequiredCourse(int courseId)

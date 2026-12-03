@@ -24,11 +24,11 @@ A Windows desktop application for Erasmus students, academicians, and administra
 
 Erasmus Course Manager is an individual semester project developed for the **Programming 3** and **AI Tools** courses at the **University of Bielsko-Biała**.
 
-The application is being developed to help students register for courses, academicians view their assigned courses and students, and administrators manage accounts, courses, and registrations. Account management and course browsing are available; enrollment and course management screens are still in progress.
+The application is being developed to help students register for courses, academicians view their assigned courses and students, and administrators manage accounts, courses, and registrations. The C# application includes account management, course management, student enrollment/cancellation, and course rosters with role-based access.
 
-The project combines C# desktop development with a separate Python computer vision service. The C# application is under active development; AI authentication will follow.
+The project combines C# desktop development with a separate Python computer vision service. The planned C# workflows are implemented; final Windows UI acceptance checks and the AI phase follow.
 
-> 🚧 **Current Stage:** Core models, local persistence, password authentication, authorization, initial administrator setup, and user management screens are implemented. Course browsing is available for all roles. Course management, enrollment screens, and the Python AI module are next.
+> 🚧 **Current Stage:** C# workflows are implemented and the application builds with zero warnings and zero errors. All 93 service verification checks pass. The newly added Windows screens still require visual and click-through acceptance checks. The Python AI module is not implemented yet.
 
 ## ✅ Current Progress
 
@@ -49,33 +49,42 @@ The project combines C# desktop development with a separate Python computer visi
 - [x] Add user search, role filtering, and administrator password reset with confirmation.
 - [x] Centralize UI colors, primary button styling, and shared form layout helpers.
 
+### Course, Registration, and Academic Structure Workflows
+
+- [x] Build course creation, editing, deletion, and academician assignment screens.
+- [x] Build student enrollment, cancellation, and personal registration screens.
+- [x] Display enrolled students for an academician's assigned courses.
+- [x] Build administrator registration management and an all-registrations view.
+- [x] Add faculty/department CRUD, academic multi-affiliations, primary affiliations, and shared course offerings.
+- [x] Add faculty/department catalogue filters and inline department creation.
+- [x] Migrate legacy department strings with an automatic pre-migration backup.
+- [x] Verify service authorization, capacity rules, persistence, and save-failure behavior with 93 automated checks.
+
+- [x] Add current C# class, component, registration sequence, and authentication diagrams as editable Mermaid sources.
+
 ### Remaining
 
-- [ ] Build course creation, editing, deletion, and academician assignment screens.
-- [ ] Build student enrollment, cancellation, and personal registration screens.
-- [ ] Display enrolled students for an academician's assigned courses.
-- [ ] Build administrator registration management and an all-registrations view.
-- [ ] Complete end-to-end role, capacity, persistence, and UI checks.
+- [ ] Complete Windows visual and click-through checks for the new screens.
 - [ ] Develop, train/fine-tune, evaluate, and integrate the Python AI module.
-- [ ] Align UML diagrams with the final implementation and complete the project report and demo.
+- [ ] Finalize the academic report, diagram exports, and combined C#/AI demo.
 
 ## 👥 User Roles
 
-| Role | Available in the UI | Remaining UI Work |
-| --- | --- | --- |
-| 🛡️ Administrator | Password login/logout, user management, password reset, course search, and capacity display. | Course management, academician assignment, and registration management. |
-| 👩‍🏫 Academician | Password login/logout, assigned-course search, and capacity display. | Student lists for assigned courses. |
-| 🎒 Student | Password login/logout, course search, and capacity display. | Enrollment, cancellation, and personal registration views. |
+| Role | Available Features |
+| --- | --- |
+| 🛡️ Administrator | Faculty/department management, account management, password reset, course editing/deletion, academician assignment, student enrollment/cancellation, all-registration search, and course rosters. |
+| 👩‍🏫 Academician | Assigned-course search, capacity display, and searchable student rosters for their own courses. |
+| 🎒 Student | Course search, available-place filtering, enrollment, personal registrations with ECTS display, and cancellation of their own registrations. |
 
 All three roles currently use **email/password login**. Optional **face recognition login** is planned for the AI phase; password login will remain available.
 
-Course and registration operations already exist in the service layer. Their remaining UI screens will call those services rather than duplicate business rules.
+Screens call the existing service layer. Ownership, role, uniqueness, and capacity checks remain in the managers. Registration events refresh open course and registration tables after a successful save.
 
 ## 🧰 Technology Stack
 
 | Area | Technologies | Status |
 | --- | --- | --- |
-| Desktop application | C#, .NET 10, Windows Forms | Login, dashboard, and user management available |
+| Desktop application | C#, .NET 10, Windows Forms | All planned C# workflows implemented |
 | Application logic | OOP, LINQ, C# Events | Core services implemented |
 | Persistence | JSON text in a TXT file, System.Text.Json | Implemented |
 | Authentication | PBKDF2-SHA256, random salts, shared session | Implemented |
@@ -93,15 +102,15 @@ The C# application uses one Windows Forms project with separate responsibilities
 
 | Folder | Responsibility |
 | --- | --- |
-| `Models/` | Domain entities, the `AppData` container, and registration event arguments. |
+| `Models/` | Domain entities, the `AppData` container, event arguments, and read-only course/registration summaries. |
 | `Services/` | Business rules, authentication, authorization, shared state, and service initialization. |
 | `Configuration/` | Central application data paths. |
 | `Repositories/` | Loading and saving application data. |
-| `Forms/` | Login, initial setup, dashboard, and user management screens. |
+| `Forms/` | Initial setup, login, dashboard, account/course editors, enrollment, and registration/roster screens. |
 | `Styling/` | Shared `AppTheme` colors/styles and `FormLayout` helpers. |
 | `Interfaces/` | Reserved for component contracts, including future AI integration. |
 
-The domain model uses an abstract `User` class with `Student`, `Academician`, and `Administrator` subclasses. A `Registration` links one student to one `Course`. Each course may have **zero or one academician**, while an academician may teach multiple courses.
+The domain model uses an abstract `User` class with `Student`, `Academician`, and `Administrator` subclasses, plus normalized `Faculty` and `Department` entities. A `Registration` links one student to one `Course`. Each course may have **zero or one academician**, while an academician may teach multiple courses.
 
 | Component | Responsibility |
 | --- | --- |
@@ -109,7 +118,8 @@ The domain model uses an abstract `User` class with `Student`, `Academician`, an
 | `AppDataStore` | Holds in-memory data and commits changes only after saving succeeds. |
 | `FileRepository` | Serializes and deserializes data, writing through a temporary file before replacing the saved file. |
 | `UserManager` | Validates and manages accounts, initial administrator setup, and password resets. |
-| `CourseManager` | Manages courses, academician assignments, and course validation. |
+| `CourseManager` | Manages courses, academician assignments, owning/offered departments, and course validation. |
+| `AcademicStructureManager` | Manages faculties/departments and validates shared department selections. |
 | `RegistrationManager` | Handles enrollment/cancellation, capacity queries, and registration events. |
 | `AuthService` | Verifies credentials, opens a session, and logs out. |
 | `UserSession` | Resolves the current active user and applies role/ownership checks. |
@@ -119,7 +129,7 @@ Forms call the managers; managers apply business rules and use the shared store.
 
 ### Local Data Storage
 
-Users, courses, and registrations are saved together in:
+Users, courses, registrations, faculties, departments, and both sets of department links are saved together in:
 
 ```text
 %LocalAppData%\ErasmusCourseManager\Data\application-data.txt
@@ -128,6 +138,24 @@ Users, courses, and registrations are saved together in:
 The file contains readable JSON text. Saving one data snapshot keeps the related lists together. Data is stored outside the repository and build output folders, so rebuilding the project does not remove saved accounts.
 
 Each Windows user has separate local data. The current version does not synchronize records across computers or provide concurrent multi-user access through a server.
+
+### Academic Structure
+
+A faculty contains departments. Academic institutional affiliations are separate from teaching assignments:
+
+- An academician can belong to multiple departments, including different faculties, with exactly one primary affiliation.
+- A course has one owning department and can be offered to multiple departments through `CourseDepartment` links.
+- The owning department must be one of the selected offered departments.
+- All active academicians remain eligible for course assignment regardless of their institutional affiliations.
+- A shared course keeps one course ID, one instructor assignment, one capacity, and one registration per student.
+- Students can browse and enroll across departments; their home university is not an enrollment restriction.
+- Unit names and codes are managed centrally; links store IDs instead of copied names.
+- Faculty names/codes are unique globally; department names/codes are unique within their faculty. Comparisons normalize whitespace and ignore letter case.
+- Referenced departments cannot be deleted. Departments can be renamed or moved to another faculty without rewriting linked profiles or course IDs.
+
+Data format version 2 extends the existing TXT snapshot. Legacy academic department names are grouped under **Imported Departments** because the original faculty is unknown. Move those departments into the correct faculties through **Academic Structure**. Existing courses remain unclassified until explicitly edited; no department is guessed for them. The original file is copied to `application-data.txt.pre-structure-v1.bak` before the first save of migrated data.
+
+Read [the academic structure guide](docs/Academic_Structure_Guide.md) before the first update.
 
 ### Future AI Integration
 
@@ -199,12 +227,16 @@ The application then opens **Sign In**. Subsequent launches skip setup while an 
 
 1. Sign in with an active account.
 2. View and search the course catalogue. Academicians see only their assigned courses.
-3. As an administrator, open **Manage Users** to create accounts, edit details and status, delete eligible accounts, or reset passwords.
-4. Use **Sign Out** to return to the login screen. Closing the dashboard exits the application.
+3. As an administrator, open **Academic Structure** to create faculties and departments. In academician forms select affiliated departments and one primary department; course forms select offered departments and one owning department. **Add Department** can create a reusable option without leaving the editor.
+4. As an administrator, open **Manage Users** to manage accounts or **Manage Courses** to create/edit courses and assign academicians. Choose **Not Assigned** to clear an assignment.
+5. As an administrator, open **Manage Registrations** to enroll active students, search/filter all registrations, and cancel selected registrations.
+6. As a student, select a course and choose **Enroll In Course**. Use **My Registrations** to view enrolled courses and cancel a selected registration.
+7. As an academician, select one of your assigned courses and choose **View Students**. This list is read-only for academicians.
+8. Use **Sign Out** to return to the login screen. Closing the dashboard exits the application.
 
 Email addresses currently act as login identifiers; the app does not send verification or password recovery emails. Account creation is managed by administrators after initial setup.
 
-User management changes and password resets persist across application restarts. Student enrollment and course editing screens are still under development.
+User, course, and registration changes persist across application restarts. Dates are stored in UTC and converted to local time for display. Password reset confirmation from the previous version is preserved.
 
 Python dependencies and setup instructions will be documented when the AI module is introduced.
 
@@ -216,35 +248,51 @@ Python dependencies and setup instructions will be documented when the AI module
 | 02 | 🧠 Business Logic and OOP | Core services implemented |
 | 03 | 📂 LINQ, Events, and File Persistence | Implemented |
 | 04 | 🔑 Password Authentication and Authorization | Implemented |
-| 05 | 🖥️ Windows Forms UI | In progress: course and registration screens next |
+| 05 | 🖥️ Windows Forms UI | Implemented; Windows UI acceptance pending |
 | 06 | 🐍 Python and Computer Vision Fundamentals | Planned |
 | 07 | 📷 OpenCV and MediaPipe | Planned |
 | 08 | 🧬 ArcFace and PyTorch Model Training / Fine-Tuning | Planned |
 | 09 | 🛡️ Liveness Detection and Anti-Spoofing | Planned |
 | 10 | 🔗 Python-C# Integration | Planned |
-| 11 | 🧪 Testing, Documentation, and Demo | Manual checks ongoing; final evaluation pending |
+| 11 | 🧪 Testing, Documentation, and Demo | 93 service checks passed; Windows UI and AI evaluation pending |
 
-## 🧪 Validation So Far
+## 🧪 Verification
 
-Manual development checks have covered:
+The Windows-targeted application was cross-built with .NET SDK 10.0.404 and the Windows Desktop targeting pack: **0 warnings, 0 errors**.
 
-- Model creation and inheritance.
-- TXT save/load and persistence across application restarts.
-- Password hashing, incorrect-password rejection, and login/logout.
-- Session checks and selected unauthorized-access scenarios.
-- Registration creation/cancellation events, duplicate enrollment rejection, and restored capacity after cancellation.
-- Initial administrator setup and skipping setup on later launches.
-- Login, course search, and administrator user management workflows.
+The `verification` console project links the actual application models, services, configuration, and repository. It ran **93 passing checks** using temporary data, including:
 
-Full role-by-role acceptance testing, full-capacity enrollment scenarios, save-failure checks, and AI evaluation remain to be completed. The current checks are manual and are not an automated test suite.
+- First-administrator setup and repeat-setup rejection.
+- Email/student-number/course-code uniqueness.
+- Academic assignment and clearing assignments.
+- Capacity exhaustion, duplicate enrollment, and capacity reduction rules.
+- Role and ownership checks, including access to another academician's roster.
+- Student self-enrollment and cancellation.
+- Password resets and last-active-administrator protection.
+- Polymorphic JSON round trips and persistence after reload.
+- Event ordering after a successful save.
+- A real filesystem save failure: memory and success events remain unchanged.
+- Rejection and preservation of malformed JSON.
+- Faculty/department uniqueness, moves, renames, and linked-deletion protection.
+- Cross-faculty academic affiliations with exactly one primary department.
+- Shared course offerings with one capacity and independent teaching assignments.
+- Legacy department migration, backup preservation, and version checks.
+
+Run the checks from the repository root:
+
+```powershell
+dotnet run --project verification/CoreChecks.csproj
+```
+
+The verifier does not use or overwrite normal application data. Windows forms have not been launched in the Linux verification environment. Follow [the Windows acceptance checklist](docs/CSharp_Acceptance_Checklist.md) for visual layout, clicking through each role, and restart checks.
 
 ## 📐 UML Design
 
 The design references include use case, class, component, authentication activity, and face recognition login sequence diagrams. A course registration sequence diagram is also planned for the documentation set.
 
-Diagram files are stored under `docs/uml/`. The implementation has added shared state, session, hashing, and styling components and uses one data snapshot file. The diagrams will be aligned with these changes before final submission.
+Current C# diagram sources are stored under `docs/uml/csharp-*.mmd`; they cover the implemented domain, components, password login, and enrollment flow. Existing diagrams that include face recognition remain the future AI design. The academic report and final image exports can be completed after the combined implementation is finalized.
 
-## 👩‍💻 Developer
+## 👩‍💻 Author
 
 **Yaprak Cihantimur** · [@codelyth](https://github.com/codelyth)
 

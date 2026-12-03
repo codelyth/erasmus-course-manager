@@ -66,7 +66,7 @@ public class UserManagementForm : Form
         AddColumn("FullName", "Full Name", 100);
         AddColumn("Email", "Email", 130);
         AddColumn("Role", "Role", 70);
-        AddColumn("StudentNumber", "Student Number", 70);
+        AddColumn("StudentNumber", "Student No.", 70);
         AddColumn("Details", "University / Department", 130);
         AddColumn("Status", "Status", 50);
         root.Controls.Add(_grid, 0, 2);
@@ -107,7 +107,7 @@ public class UserManagementForm : Form
                     Details = user switch
                     {
                         Student s => s.HomeUniversity,
-                        Academician a => a.Department,
+                        Academician a => _services.Structure.GetAcademicianDepartmentLabel(a.Id),
                         _ => ""
                     },
                     Status = user.IsActive ? "Active" : "Inactive"
@@ -131,7 +131,7 @@ public class UserManagementForm : Form
 
     private void AddUser()
     {
-        using var editor = new UserEditorForm(_services.Users);
+        using var editor = new UserEditorForm(_services);
         if (editor.ShowDialog(this) == DialogResult.OK)
             RefreshUsers();
     }
@@ -139,7 +139,7 @@ public class UserManagementForm : Form
     private void EditUser()
     {
         User user = _services.Users.GetUserById(SelectedUserId());
-        using var editor = new UserEditorForm(_services.Users, user);
+        using var editor = new UserEditorForm(_services, user);
         if (editor.ShowDialog(this) == DialogResult.OK)
             RefreshUsers();
     }
