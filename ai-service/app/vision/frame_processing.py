@@ -7,7 +7,7 @@ class FrameProcessingError(ValueError):
     """Raised when an invalid image frame is provided."""
 
 #goruntunun gecerli olup olmadigini kontrol eder
-def validate_frame(frame: np.ndarray) -> None:
+def validate_frame(frame: object) -> None:
     if not isinstance(frame, np.ndarray):
         raise FrameProcessingError("Frame must be a NumPy array.")
 
